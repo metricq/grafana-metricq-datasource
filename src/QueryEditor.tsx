@@ -57,13 +57,14 @@ export class MetricQQueryEditor extends PureComponent<Props, State> {
     });
   };
 
-  loadMetricOptions = (query: string) => {
+  loadMetricOptions = (query: string): Promise<Array<SelectableValue<string>>> => {
     const { datasource } = this.props;
     return datasource.metricFindQuery(query || '').then((result) => {
       return result.map((val) => {
+        const value = val.value === undefined ? undefined : String(val.value);
         return {
-          label: val.value,
-          value: val.value,
+          label: value,
+          value: value,
         };
       });
     });
@@ -73,9 +74,9 @@ export class MetricQQueryEditor extends PureComponent<Props, State> {
     const query = defaults(this.props.query, defaultQuery);
     const { name, metric, functions, smaWindow, scalingFactor } = query;
 
-    const metricVal =
+    const metricVal: SelectableValue<string> | undefined =
       metric === undefined
-        ? null
+        ? undefined
         : {
             label: metric,
             value: metric,
@@ -97,11 +98,11 @@ export class MetricQQueryEditor extends PureComponent<Props, State> {
                   isClearable={true}
                   allowCustomValue={true}
                   backspaceRemovesValue={false}
-                  onChange={(selectableValue) =>
-                    this.onMetricChange((selectableValue && selectableValue.value) || defaultQuery.metric)
+                  onChange={(selectableValue: SelectableValue<string> | null) =>
+                    this.onMetricChange(selectableValue?.value || '')
                   }
                   loadOptions={this.loadMetricOptions}
-                  defaultOptions={[metricVal]}
+                  defaultOptions={metricVal ? [metricVal] : []}
                   isSearchable={true}
                   maxMenuHeight={500}
                   placeholder={'select metric'}
