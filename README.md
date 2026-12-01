@@ -12,26 +12,24 @@ This plugins comes with a production build in the `dist/` folder. Just clone it 
 
 ## Development setup
 
+Requires Node.js 20 or newer.
+
 1. Install dependencies
 
    ```bash
-   yarn install
+   npm ci
    ```
 
-2. Build plugin in development mode or run in watch mode
+2. Build plugin in development mode (watches for changes)
 
    ```bash
-   yarn dev
-   ```
-
-   or
-
-   ```bash
-   yarn watch
+   npm run dev
    ```
 
 3. Build plugin in production mode
 
    ```bash
-   yarn build
+   npm run build
    ```
+
+The production build in `dist/` is checked in, so rebuild and commit it after changing the sources.

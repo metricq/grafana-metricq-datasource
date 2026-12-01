@@ -1,4 +1,4 @@
-import defaults from 'lodash/defaults';
+import { defaults } from 'lodash';
 
 import React, { ChangeEvent, PureComponent } from 'react';
 import { AsyncSelect, InlineField, InlineFieldRow, InlineSwitch, Input, MultiSelect } from '@grafana/ui';
