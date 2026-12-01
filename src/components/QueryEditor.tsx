@@ -62,7 +62,10 @@ function containsTemplateVariable(value: string) {
 }
 
 function SelectionToken({ field, value, onRemove }: { field: string; value: string; onRemove: () => void }) {
-  const { color, borderColor } = getTagColorsFromName(field);
+  // Grafana < 13.3 returns { color, borderColor }, newer versions { background, text }.
+  const tagColors: { color?: string; borderColor?: string; background?: string } = getTagColorsFromName(field);
+  const color = tagColors.background ?? tagColors.color;
+  const borderColor = tagColors.borderColor ?? color;
 
   return (
     <div

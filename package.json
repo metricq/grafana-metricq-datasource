@@ -7,10 +7,10 @@
     "dev": "webpack --mode development --watch"
   },
   "devDependencies": {
-    "@grafana/data": "13.1.0",
-    "@grafana/runtime": "13.1.0",
-    "@grafana/schema": "13.1.0",
-    "@grafana/ui": "13.1.0",
+    "@grafana/data": "13.3.2",
+    "@grafana/runtime": "13.3.2",
+    "@grafana/schema": "13.3.2",
+    "@grafana/ui": "13.3.2",
     "@swc/core": "^1.6.0",
     "@swc/helpers": "^0.5.12",
     "css-loader": "^6.11.0",
