@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- replace deprecated `@grafana/toolkit` build with webpack 5 + swc and npm
+- build against `@grafana/*` 13.3, require Grafana >= 10
+- use `getBackendSrv().fetch()` and `createDataFrame` instead of deprecated APIs
+- remove obsolete Angular specs
+
 ## 1.0.0
 - updated plugin using React
 

@@ -6,25 +6,23 @@ import {
   DataSourceApi,
   DataSourceInstanceSettings,
   FieldType,
-  MutableDataFrame,
+  MetricFindValue,
+  TestDataSourceResponse,
+  createDataFrame,
 } from '@grafana/data';
 
-import { getBackendSrv, getTemplateSrv } from '@grafana/runtime';
+import { FetchResponse, getBackendSrv, getTemplateSrv } from '@grafana/runtime';
+import { lastValueFrom } from 'rxjs';
 
 import { MetricQDataSourceOptions, MetricQQuery } from './types';
-import { MetricFindValue } from '@grafana/data/types/datasource';
 
 export class MetricQDatasource extends DataSourceApi<MetricQQuery, MetricQDataSourceOptions> {
-  id: number;
-  name: string;
   url?: string;
   withCredentials?: boolean;
   headers: any;
 
   constructor(instanceSettings: DataSourceInstanceSettings<MetricQDataSourceOptions>) {
     super(instanceSettings);
-    this.name = instanceSettings.name;
-    this.id = instanceSettings.id;
     this.url = instanceSettings.url;
     this.withCredentials = instanceSettings.withCredentials;
     this.headers = { 'Content-Type': 'application/json' };
@@ -38,33 +36,27 @@ export class MetricQDatasource extends DataSourceApi<MetricQQuery, MetricQDataSo
 
     query.targets = query.targets.filter((t: MetricQQuery) => !t.hide);
 
-    const data = await this.doRequest(this.url + '/query', 'POST', query).then((response: { data: any[] }) => {
-      return response.data.map((result: any) => {
-        const frame = new MutableDataFrame({
-          refId: result.refId,
-          name: result.target,
-          fields: [
-            { name: 'Time', type: FieldType.time },
-            { name: 'Value', type: FieldType.number },
+    const response = await this.doRequest<any[]>(this.url + '/query', 'POST', query);
+    const data = response.data.map((result: any) => {
+      return createDataFrame({
+        refId: result.refId,
+        name: result.target,
+        fields: [
+          { name: 'Time', type: FieldType.time, values: result.datapoints.map((point: any) => point[1]) },
+          { name: 'Value', type: FieldType.number, values: result.datapoints.map((point: any) => point[0]) },
+        ],
+        meta: {
+          stats: [
+            {
+              displayName: 'time-measurements-db',
+              value: result.time_measurements.db,
+            },
+            {
+              displayName: 'time-measurements-http',
+              value: result.time_measurements.http,
+            },
           ],
-          meta: {
-            stats: [
-              {
-                displayName: 'time-measurements-db',
-                value: result.time_measurements.db,
-              },
-              {
-                displayName: 'time-measurements-http',
-                value: result.time_measurements.http,
-              },
-            ],
-          },
-        });
-        result.datapoints.forEach((point: any) => {
-          frame.appendRow([point[1], point[0]]);
-        });
-
-        return frame;
+        },
       });
     });
 
@@ -76,28 +68,18 @@ export class MetricQDatasource extends DataSourceApi<MetricQQuery, MetricQDataSo
       target: getTemplateSrv().replace(query, undefined, 'regex'),
     };
 
-    return this.doRequest(this.url + '/search', 'POST', interpolated).then(this.mapToTextValue);
+    return this.mapToTextValue(await this.doRequest(this.url + '/search', 'POST', interpolated));
   }
 
-  async testDatasource() {
-    return getBackendSrv()
-      .datasourceRequest({
-        url: this.url + '/',
-        method: 'GET',
-      })
-      .then((response) => {
-        if (response.status === 200) {
-          return { status: 'success', message: 'Data source is working' };
-        } else {
-          return {
-            status: 'failed',
-            message: response.status,
-          };
-        }
-      });
+  async testDatasource(): Promise<TestDataSourceResponse> {
+    const response = await this.doRequest(this.url + '/', 'GET');
+    if (response.status === 200) {
+      return { status: 'success', message: 'Data source is working' };
+    }
+    return { status: 'error', message: `Unexpected HTTP status ${response.status}` };
   }
 
-  mapToTextValue(result: any): MetricFindValue[] {
+  mapToTextValue(result: FetchResponse<any>): MetricFindValue[] {
     return _.map(result.data, (d, i) => {
       if (d && d.text && d.value) {
         return { text: d.text, value: d.value };
@@ -108,14 +90,16 @@ export class MetricQDatasource extends DataSourceApi<MetricQQuery, MetricQDataSo
     });
   }
 
-  async doRequest(url: string, method: string, options: any) {
-    return await getBackendSrv().datasourceRequest({
-      method: method,
-      url: url,
-      data: options,
-      withCredentials: this.withCredentials,
-      headers: this.headers,
-    });
+  doRequest<T = any>(url: string, method: string, data?: any): Promise<FetchResponse<T>> {
+    return lastValueFrom(
+      getBackendSrv().fetch<T>({
+        method,
+        url,
+        data,
+        withCredentials: this.withCredentials,
+        headers: this.headers,
+      })
+    );
   }
 
   buildQueryParameters(options: DataQueryRequest<MetricQQuery>) {
